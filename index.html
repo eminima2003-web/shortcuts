@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Raccourcis</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100dvh;
+      font-family: -apple-system, BlinkMacSystemFont, 'Inter', sans-serif;
+      background: #000000;
+      color: #ffffff;
+      overflow-x: hidden;
+    }
+
+    .sc-tile {
+      border-radius: 22px;
+      padding: 13px 14px;
+      min-height: 108px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), filter 0.14s ease;
+      cursor: pointer;
+      position: relative;
+    }
+
+    .sc-tile:active {
+      transform: scale(0.96);
+      filter: brightness(0.92);
+    }
+
+    .ios-modal-card {
+      background: rgba(34, 34, 38, 0.96);
+      backdrop-filter: blur(28px);
+      -webkit-backdrop-filter: blur(28px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85);
+      border-radius: 22px;
+      animation: popIn 0.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .dynamic-pill {
+      background: #1c1c1e;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.8);
+      border-radius: 999px;
+      animation: slideDown 0.24s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.93); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    @keyframes slideDown {
+      from { opacity: 0; transform: translateY(-22px) scale(0.95); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .ios-switch {
+      width: 46px;
+      height: 28px;
+      background: #39393d;
+      border-radius: 999px;
+      position: relative;
+      transition: background 0.2s ease;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .ios-switch.on {
+      background: #30d158;
+    }
+
+    .ios-switch::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #ffffff;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.35);
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .ios-switch.on::after {
+      transform: translateX(18px);
+    }
+  </style>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png" />
+  <link rel="apple-touch-icon" href="icon-512.png" />
+</head>
+<body class="min-h-[100dvh] w-full flex items-center justify-center bg-[#000000]">
+
+  <!-- ============ DYNAMIC ISLAND / TOP PILL OVERLAY ============ -->
+  <div id="island-wrap" class="hidden fixed inset-x-0 top-3 z-[60] flex justify-center px-4 pointer-events-none">
+    <div class="dynamic-pill px-4 py-2 flex items-center gap-3 pointer-events-auto">
+      <div class="w-7 h-7 rounded-full bg-[#0a84ff] flex items-center justify-center">
+        <i data-lucide="gamepad-2" class="w-4 h-4 text-white"></i>
+      </div>
+      <div class="text-left pr-2">
+        <div class="text-[12px] font-semibold text-white leading-tight">Mode Jeu</div>
+        <div class="text-[11px] text-zinc-400 leading-tight">Oui</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ CENTERED iOS MODAL OVERLAY (STEPS 1-4) ============ -->
+  <div id="modal-overlay" class="hidden fixed inset-0 z-50 bg-black/75 flex items-center justify-center px-5">
+    <div id="modal-card" class="w-full max-w-[330px] ios-modal-card overflow-hidden"></div>
+  </div>
+
+  <!-- ============ SHORTCUT EDITOR SHEET (TAPPING ...) ============ -->
+  <div id="editor-overlay" class="hidden fixed inset-0 z-50 bg-black/80 flex items-end sm:items-center justify-center">
+    <div class="w-full max-w-[412px] bg-[#1c1c1e] rounded-t-[28px] sm:rounded-[28px] border border-white/10 max-h-[88dvh] flex flex-col overflow-hidden">
+      <div class="px-4 py-3.5 border-b border-white/10 flex items-center justify-between">
+        <button id="ed-close" class="text-[#0a84ff] text-[15px] font-medium">Annuler</button>
+        <div id="ed-title" class="text-[15px] font-bold text-white truncate max-w-[190px]"></div>
+        <button id="ed-done" class="text-[#0a84ff] text-[15px] font-bold">OK</button>
+      </div>
+      <div id="ed-body" class="p-4 space-y-3 overflow-y-auto"></div>
+      <div class="p-3.5 border-t border-white/10 bg-[#141416] flex items-center justify-between">
+        <button id="ed-delete" class="px-3.5 py-2 rounded-xl bg-red-500/15 text-red-400 text-xs font-semibold">Supprimer</button>
+        <button id="ed-run" class="px-5 py-2 rounded-xl bg-[#0a84ff] text-white text-xs font-bold flex items-center gap-1.5">
+          <i data-lucide="play" class="w-3.5 h-3.5 fill-white"></i> Exécuter
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ ADD NEW SHORTCUT MODAL (+) ============ -->
+  <div id="add-overlay" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center px-5">
+    <div class="w-full max-w-[340px] ios-modal-card p-5 space-y-4">
+      <div class="text-center">
+        <h3 class="text-[16px] font-bold text-white">Nouveau raccourci</h3>
+        <p class="text-[12px] text-zinc-400 mt-0.5">Ajouter à « Tous les raccourcis »</p>
+      </div>
+      <input id="new-sc-name" type="text" placeholder="Nom du raccourci..." class="w-full rounded-xl bg-black/50 border border-white/10 px-3.5 py-2.5 text-sm text-white placeholder-zinc-500 outline-none" />
+      <div class="grid grid-cols-6 gap-2" id="color-picker"></div>
+      <div class="grid grid-cols-2 gap-2.5 pt-1">
+        <button id="add-cancel" class="py-2.5 rounded-xl bg-white/10 text-white text-sm font-semibold">Annuler</button>
+        <button id="add-save" class="py-2.5 rounded-xl bg-[#0a84ff] text-white text-sm font-bold">Ajouter</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ MAIN iOS RACCOURCIS SHELL ============ -->
+  <div class="w-full max-w-[412px] mx-auto min-h-[100dvh] sm:min-h-[780px] sm:max-h-[860px] bg-[#000000] text-white flex flex-col justify-between sm:rounded-[34px] sm:border sm:border-white/10 sm:shadow-2xl overflow-hidden">
+
+    <!-- Scrollable Main Area -->
+    <div class="flex-1 overflow-y-auto px-4 pt-4 pb-3 space-y-4">
+
+      <!-- Top iOS Controls -->
+      <div class="flex items-center justify-between">
+        <div class="text-[13px] font-semibold text-zinc-400">Raccourcis</div>
+        <div class="flex items-center gap-2">
+          <button id="btn-select" class="px-3.5 py-1.5 rounded-full bg-[#1c1c1e] hover:bg-[#2c2c2e] text-[13px] font-semibold text-white transition">
+            Sélectionner
+          </button>
+          <button id="btn-add" aria-label="Nouveau raccourci" class="w-8 h-8 rounded-full bg-[#1c1c1e] hover:bg-[#2c2c2e] flex items-center justify-center text-[#0a84ff] transition">
+            <i data-lucide="plus" class="w-5 h-5"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- TAB 1: RACCOURCIS (ALL SHORTCUTS) -->
+      <section id="tab-raccourcis" class="space-y-3.5">
+        <h1 class="text-[30px] font-extrabold tracking-tight leading-tight">Tous les raccourcis</h1>
+
+        <!-- Search Bar -->
+        <div class="relative">
+          <i data-lucide="search" class="w-4 h-4 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+          <input id="shortcut-search" type="text" placeholder="Recherche" class="w-full rounded-[14px] pl-10 pr-10 py-2.5 text-[15px] bg-[#1c1c1e] text-white placeholder-zinc-400 outline-none" />
+          <i data-lucide="mic" class="w-4 h-4 text-zinc-400 absolute right-3.5 top-1/2 -translate-y-1/2"></i>
+        </div>
+
+        <!-- 2-Column Shortcuts Grid -->
+        <div id="shortcuts-grid" class="grid grid-cols-2 gap-3 pb-2"></div>
+      </section>
+
+      <!-- TAB 2: AUTOMATISATION -->
+      <section id="tab-auto" class="hidden space-y-4">
+        <h1 class="text-[30px] font-extrabold tracking-tight leading-tight">Automatisation</h1>
+        <div class="space-y-2.5">
+          <div class="rounded-2xl bg-[#1c1c1e] p-4 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <div class="w-9 h-9 rounded-xl bg-[#0a84ff]/20 text-[#0a84ff] flex items-center justify-center">
+                <i data-lucide="gamepad-2" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <div class="text-sm font-bold text-white">Quand « Free Fire MAX » est ouvert</div>
+                <div class="text-xs text-zinc-400">Activer Mode Jeu automatiquement</div>
+              </div>
+            </div>
+            <div class="ios-switch on" data-auto-toggle></div>
+          </div>
+
+          <div class="rounded-2xl bg-[#1c1c1e] p-4 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <div class="w-9 h-9 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center">
+                <i data-lucide="zap" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <div class="text-sm font-bold text-white">Mode Performance 120 Hz</div>
+                <div class="text-xs text-zinc-400">Exécuter au lancement</div>
+              </div>
+            </div>
+            <div class="ios-switch on" data-auto-toggle></div>
+          </div>
+
+          <div class="rounded-2xl bg-[#1c1c1e] p-4 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <div class="w-9 h-9 rounded-xl bg-purple-500/20 text-purple-400 flex items-center justify-center">
+                <i data-lucide="bell-off" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <div class="text-sm font-bold text-white">Ne pas déranger</div>
+                <div class="text-xs text-zinc-400">Pendant les sessions de jeu</div>
+              </div>
+            </div>
+            <div class="ios-switch" data-auto-toggle></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: GALERIE -->
+      <section id="tab-galerie" class="hidden space-y-4">
+        <h1 class="text-[30px] font-extrabold tracking-tight leading-tight">Galerie</h1>
+        <p class="text-xs text-zinc-400">Appuyez sur « + Ajouter » pour installer un raccourci dans votre bibliothèque.</p>
+        <div id="gallery-list" class="space-y-3"></div>
+      </section>
+
+    </div>
+
+    <!-- Bottom iOS Tab Bar -->
+    <nav class="bg-[#121214]/95 border-t border-white/10 grid grid-cols-3 text-center text-[10px] font-medium text-zinc-400 py-2">
+      <button data-tab="raccourcis" class="tab-btn flex flex-col items-center gap-1 text-[#0a84ff]">
+        <i data-lucide="layers" class="w-5 h-5"></i>
+        <span>Raccourcis</span>
+      </button>
+      <button data-tab="auto" class="tab-btn flex flex-col items-center gap-1">
+        <i data-lucide="clock" class="w-5 h-5"></i>
+        <span>Automatisation</span>
+      </button>
+      <button data-tab="galerie" class="tab-btn flex flex-col items-center gap-1">
+        <i data-lucide="layout-grid" class="w-5 h-5"></i>
+        <span>Galerie</span>
+      </button>
+    </nav>
+  </div>
+
+  <script>
+    const FF_MAX_INTENT = "intent://launch#Intent;package=com.dts.freefiremax;scheme=freefire;end";
+
+    const DEFAULT_SHORTCUTS = [
+      { id: "dark_ff", title: "DARK FF AIMBOT 2.0 💀🏴", bg: "#aa5de0", icon: "bug", code: "BLXNF V1", sub: "Panel antiban vip" },
+      { id: "aimlock_vip", title: "AIMLOCK VIP 👾", bg: "#1fc456", icon: "ghost", code: "AIMLOCK V2", sub: "Panel antiban vip" },
+      { id: "new_panel", title: "NEW PANEL 🏴🐲", bg: "#12bfa0", icon: "flame", code: "PANEL PRO", sub: "Panel antiban vip" },
+      { id: "h4x_panel", title: "H4x Panel Ff", bg: "#8c939e", icon: "orbit", code: "H4X V4", sub: "Panel antiban vip" },
+      { id: "lexmetodos", title: "lexmetodos+ 🔞", bg: "#1584ff", icon: "cpu", code: "LEX+ VIP", sub: "Panel antiban vip" },
+      { id: "x_just_play", title: "X JUST PLAY FF ⚙️", bg: "#e8b905", icon: "alert-triangle", code: "JUST PLAY", sub: "Panel antiban vip" },
+      { id: "blxnf_v1", title: "BLXNF V1 🛡️", bg: "#798377", icon: "shield-check", code: "BLXNF V1", sub: "Panel antiban vip" },
+      { id: "regedit_ios", title: "REGEDIT iOS 120FPS", bg: "#6c7582", icon: "sliders", code: "REGEDIT V1", sub: "Panel antiban vip" }
+    ];
+
+    const GALLERY_PRESETS = [
+      { title: "SENSIBILITÉ PRO 🎯", bg: "#e04f5f", icon: "crosshair", code: "SENSI V3", sub: "Preset iOS" },
+      { title: "BOOSTER 120 FPS ⚡", bg: "#4a6cf7", icon: "zap", code: "FPS 120", sub: "Mode Jeu" },
+      { title: "HEADTRICKING V2 🔥", bg: "#0ea5e9", icon: "target", code: "HT V2", sub: "Panel antiban vip" }
+    ];
+
+    const PALETTE = ["#aa5de0", "#1fc456", "#12bfa0", "#1584ff", "#e8b905", "#e04f5f"];
+    const STORAGE_KEY = "raccourcis_ff_max_v1";
+
+    let shortcuts = [];
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+      shortcuts = Array.isArray(saved) && saved.length ? saved : [...DEFAULT_SHORTCUTS];
+    } catch (_) {
+      shortcuts = [...DEFAULT_SHORTCUTS];
+    }
+
+    function saveShortcuts() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(shortcuts)); } catch (_) {}
+    }
+
+    let selectMode = false;
+    let selectedIds = new Set();
+    let activeShortcut = shortcuts[0];
+    let selectedColor = PALETTE[0];
+
+    const grid = document.getElementById("shortcuts-grid");
+    const searchInput = document.getElementById("shortcut-search");
+    const modalOverlay = document.getElementById("modal-overlay");
+    const modalCard = document.getElementById("modal-card");
+    const islandWrap = document.getElementById("island-wrap");
+    const btnSelect = document.getElementById("btn-select");
+    const btnAdd = document.getElementById("btn-add");
+    const addOverlay = document.getElementById("add-overlay");
+    const editorOverlay = document.getElementById("editor-overlay");
+
+    function showModal(html) {
+      modalCard.innerHTML = html;
+      modalOverlay.classList.remove("hidden");
+      if (window.lucide) lucide.createIcons({ nodes: [modalCard] });
+    }
+
+    function closeAllModals() {
+      modalOverlay.classList.add("hidden");
+      islandWrap.classList.add("hidden");
+    }
+
+    // STEP 1: BLXNF V1 / Panel info -> OK (matches 1000037362.png)
+    function startShortcutFlow(item) {
+      activeShortcut = item;
+      showModal(`
+        <div class="p-5 space-y-4">
+          <div class="space-y-1 text-left">
+            <div class="text-[15px] font-extrabold italic text-white">${item.code || "BLXNF V1"}</div>
+            <div class="text-[13px] font-medium text-zinc-200">${item.sub || "Panel antiban vip"}</div>
+          </div>
+          <div class="text-[13px] text-zinc-200 leading-relaxed space-y-0.5 text-left">
+            <div>-90% todo capa</div>
+            <div>-Aumentador dpi</div>
+            <div>-aimfov todas las armas</div>
+            <div>-versión gratis</div>
+            <div>-iOS Headtricking v1</div>
+          </div>
+          <button id="m-step1-ok" class="w-full py-2.5 rounded-full bg-[#0a84ff] hover:brightness-110 active:scale-[0.98] transition text-white text-[15px] font-bold">
+            OK
+          </button>
+        </div>
+      `);
+      document.getElementById("m-step1-ok").addEventListener("click", step2Injecting);
+    }
+
+    // STEP 2: INJECTAR V1 card (matches 1000037363.png) -> auto-advances or tap
+    function step2Injecting() {
+      showModal(`
+        <div id="m-step2-box" class="p-5 space-y-3 cursor-pointer">
+          <div class="text-[12px] font-semibold text-zinc-400">B</div>
+          <div class="text-[14px] font-bold italic text-zinc-200">INJECTAR V1</div>
+          <div class="w-full h-1.5 rounded-full bg-white/10 overflow-hidden">
+            <div id="m-prog" class="h-full bg-[#0a84ff] w-1/4 transition-all duration-700"></div>
+          </div>
+        </div>
+      `);
+      setTimeout(() => {
+        const bar = document.getElementById("m-prog");
+        if (bar) bar.style.width = "100%";
+      }, 40);
+      const timer = setTimeout(step3Laquelle, 750);
+      document.getElementById("m-step2-box").addEventListener("click", () => {
+        clearTimeout(timer);
+        step3Laquelle();
+      });
+    }
+
+    // STEP 3: Laquelle ? (matches 1000037364.png)
+    function step3Laquelle() {
+      showModal(`
+        <div class="divide-y divide-white/10 text-left">
+          <div class="px-5 py-3.5 text-[14px] font-bold text-white">Laquelle ?</div>
+          <button data-opt="ARMAS AIMFOB" class="w-full px-5 py-3.5 text-[13.5px] italic font-medium text-zinc-100 hover:bg-white/10 text-left transition">
+            ARMAS AIMFOB
+          </button>
+          <button data-opt="DPI INJECTOR" class="w-full px-5 py-3.5 text-[13.5px] italic font-medium text-zinc-100 hover:bg-white/10 text-left transition">
+            DPI INJECTOR
+          </button>
+          <button data-opt="AIMBOT INJECTOR" class="w-full px-5 py-3.5 text-[13.5px] italic font-medium text-zinc-100 bg-white/15 hover:bg-white/20 text-left transition">
+            AIMBOT INJECTOR
+          </button>
+        </div>
+      `);
+      modalCard.querySelectorAll("[data-opt]").forEach(btn => {
+        btn.addEventListener("click", () => step4DossierConfirm(btn.dataset.opt));
+      });
+    }
+
+    // STEP 4: Mode Jeu pill + Dossier / Shortcuts (Annuler | OK) -> OK launches Free Fire MAX directly!
+    function step4DossierConfirm() {
+      islandWrap.classList.remove("hidden");
+      if (window.lucide) lucide.createIcons({ nodes: [islandWrap] });
+
+      showModal(`
+        <div class="p-4 space-y-4">
+          <div class="text-[14px] font-bold text-white text-left">Dossier</div>
+          <div class="flex items-center justify-between text-[13.5px]">
+            <span class="text-zinc-200">Dossier</span>
+            <span class="text-[#0a84ff] font-medium">Shortcuts</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5 pt-1">
+            <button id="m-cancel" class="py-2.5 rounded-full bg-white/15 hover:bg-white/20 text-white text-[14px] font-semibold">
+              Annuler
+            </button>
+            <a id="m-launch-ffmax" href="${FF_MAX_INTENT}" target="_top" class="py-2.5 rounded-full bg-[#0a84ff] hover:brightness-110 text-white text-[14px] font-bold text-center no-underline block">
+              OK
+            </a>
+          </div>
+        </div>
+      `);
+      document.getElementById("m-cancel").addEventListener("click", closeAllModals);
+      document.getElementById("m-launch-ffmax").addEventListener("click", () => {
+        setTimeout(closeAllModals, 300);
+      });
+    }
+
+    // Shortcut Editor (tapping '...' on any tile)
+    function openEditor(item) {
+      document.getElementById("ed-title").textContent = item.title;
+      document.getElementById("ed-body").innerHTML = `
+        <div class="rounded-2xl bg-[#2c2c2e] p-3.5 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-[#0a84ff]">1. Afficher l'alerte</span>
+            <span class="text-[11px] text-zinc-400">${item.code}</span>
+          </div>
+          <div class="text-xs text-zinc-300">${item.sub} — 90% todo capa, DPI, Headtricking v1</div>
+        </div>
+        <div class="rounded-2xl bg-[#2c2c2e] p-3.5 space-y-2">
+          <div class="text-xs font-bold text-emerald-400">2. Choisir dans la liste</div>
+          <div class="text-xs text-zinc-300">ARMAS AIMFOB • DPI INJECTOR • AIMBOT INJECTOR</div>
+        </div>
+        <div class="rounded-2xl bg-[#2c2c2e] p-3.5 flex items-center justify-between">
+          <div>
+            <div class="text-xs font-bold text-orange-400">3. Ouvrir l'app</div>
+            <div class="text-xs text-zinc-300">Free Fire MAX</div>
+          </div>
+          <span class="px-2.5 py-1 rounded-lg bg-white/10 text-[11px] font-semibold">Direct</span>
+        </div>
+      `;
+      editorOverlay.classList.remove("hidden");
+      if (window.lucide) lucide.createIcons({ nodes: [editorOverlay] });
+
+      document.getElementById("ed-run").onclick = () => {
+        editorOverlay.classList.add("hidden");
+        startShortcutFlow(item);
+      };
+      document.getElementById("ed-delete").onclick = () => {
+        shortcuts = shortcuts.filter(s => s.id !== item.id);
+        saveShortcuts();
+        editorOverlay.classList.add("hidden");
+        renderGrid();
+      };
+    }
+
+    document.getElementById("ed-close").addEventListener("click", () => editorOverlay.classList.add("hidden"));
+    document.getElementById("ed-done").addEventListener("click", () => editorOverlay.classList.add("hidden"));
+
+    function renderGrid() {
+      const q = (searchInput.value || "").trim().toLowerCase();
+      const filtered = shortcuts.filter(s => !q || s.title.toLowerCase().includes(q));
+      grid.innerHTML = filtered.map(item => `
+        <div data-sc="${item.id}" class="sc-tile ${selectedIds.has(item.id) ? "ring-2 ring-white" : ""}" style="background: ${item.bg};">
+          <div class="flex items-center justify-between">
+            <i data-lucide="${item.icon}" class="w-6 h-6 text-white"></i>
+            <button data-dots="${item.id}" aria-label="Modifier" class="w-7 h-7 rounded-full bg-white/25 hover:bg-white/35 flex items-center justify-center">
+              <i data-lucide="more-horizontal" class="w-4 h-4 text-white"></i>
+            </button>
+          </div>
+          <div class="mt-3 text-[13px] font-bold leading-snug text-white tracking-tight">
+            ${item.title}
+          </div>
+        </div>
+      `).join("");
+
+      grid.querySelectorAll("[data-dots]").forEach(btn => {
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          const item = shortcuts.find(s => s.id === btn.dataset.dots);
+          if (item) openEditor(item);
+        });
+      });
+
+      grid.querySelectorAll("[data-sc]").forEach(tile => {
+        tile.addEventListener("click", () => {
+          const id = tile.dataset.sc;
+          if (selectMode) {
+            if (selectedIds.has(id)) selectedIds.delete(id);
+            else selectedIds.add(id);
+            renderGrid();
+            return;
+          }
+          const item = shortcuts.find(s => s.id === id);
+          if (item) startShortcutFlow(item);
+        });
+      });
+
+      if (window.lucide) lucide.createIcons({ nodes: [grid] });
+    }
+
+    function renderGallery() {
+      const list = document.getElementById("gallery-list");
+      list.innerHTML = GALLERY_PRESETS.map((p, idx) => `
+        <div class="rounded-2xl p-4 flex items-center justify-between gap-3" style="background: ${p.bg};">
+          <div class="flex items-center gap-3">
+            <i data-lucide="${p.icon}" class="w-6 h-6 text-white"></i>
+            <div>
+              <div class="text-sm font-bold text-white">${p.title}</div>
+              <div class="text-xs text-white/80">${p.sub}</div>
+            </div>
+          </div>
+          <button data-gal="${idx}" class="px-3 py-1.5 rounded-full bg-white/25 hover:bg-white/35 text-xs font-bold text-white">
+            + Ajouter
+          </button>
+        </div>
+      `).join("");
+
+      list.querySelectorAll("[data-gal]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const p = GALLERY_PRESETS[Number(btn.dataset.gal)];
+          shortcuts.unshift({ ...p, id: "gal_" + Date.now() });
+          saveShortcuts();
+          btn.textContent = "Ajouté ✓";
+          renderGrid();
+        });
+      });
+
+      if (window.lucide) lucide.createIcons({ nodes: [list] });
+    }
+
+    // Bottom tabs
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const target = btn.dataset.tab;
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("text-[#0a84ff]"));
+        btn.classList.add("text-[#0a84ff]");
+        document.getElementById("tab-raccourcis").classList.toggle("hidden", target !== "raccourcis");
+        document.getElementById("tab-auto").classList.toggle("hidden", target !== "auto");
+        document.getElementById("tab-galerie").classList.toggle("hidden", target !== "galerie");
+      });
+    });
+
+    // Automation switches
+    document.querySelectorAll("[data-auto-toggle]").forEach(sw => {
+      sw.addEventListener("click", () => sw.classList.toggle("on"));
+    });
+
+    // Select mode
+    btnSelect.addEventListener("click", () => {
+      selectMode = !selectMode;
+      selectedIds.clear();
+      btnSelect.textContent = selectMode ? "OK" : "Sélectionner";
+      renderGrid();
+    });
+
+    // Add new shortcut modal
+    const colorPicker = document.getElementById("color-picker");
+    function renderColors() {
+      colorPicker.innerHTML = PALETTE.map(c => `
+        <button data-col="${c}" class="w-8 h-8 rounded-full ${selectedColor === c ? "ring-2 ring-white ring-offset-2 ring-offset-[#222226]" : ""}" style="background:${c}"></button>
+      `).join("");
+      colorPicker.querySelectorAll("[data-col]").forEach(b => {
+        b.addEventListener("click", () => { selectedColor = b.dataset.col; renderColors(); });
+      });
+    }
+    btnAdd.addEventListener("click", () => {
+      document.getElementById("new-sc-name").value = "";
+      renderColors();
+      addOverlay.classList.remove("hidden");
+    });
+    document.getElementById("add-cancel").addEventListener("click", () => addOverlay.classList.add("hidden"));
+    document.getElementById("add-save").addEventListener("click", () => {
+      const name = document.getElementById("new-sc-name").value.trim() || "NEW PANEL FF ⚡";
+      shortcuts.unshift({
+        id: "sc_" + Date.now(),
+        title: name,
+        bg: selectedColor,
+        icon: "gamepad-2",
+        code: name.slice(0, 12).toUpperCase(),
+        sub: "Panel antiban vip"
+      });
+      saveShortcuts();
+      addOverlay.classList.add("hidden");
+      renderGrid();
+    });
+
+    searchInput.addEventListener("input", renderGrid);
+    renderGrid();
+    renderGallery();
+    if (window.lucide) lucide.createIcons();
+  </script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
